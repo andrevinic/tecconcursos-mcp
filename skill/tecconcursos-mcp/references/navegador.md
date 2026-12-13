@@ -1,0 +1,60 @@
+# Fluxos no navegador (TEC e mentoria Tutory)
+
+Notas práticas para quando o agente trabalha no navegador **já logado do próprio usuário**
+(Claude in Chrome ou similar). Nada aqui coleta dados de terceiros nem acervo de questões:
+são as respostas e os números do próprio usuário. Nunca digite senha; se aparecer login, peça ao usuário.
+
+## TecConcursos (TEC)
+
+Chamadas feitas de uma página logada do TEC, com `Accept: application/json, text/plain, */*`
+e, nos POST, o cabeçalho `X-XSRF-TOKEN` (valor do cookie `XSRF-TOKEN`).
+
+| Para quê | Chamada |
+|---|---|
+| Respostas de um caderno, questão a questão | `GET /api/cadernos/<id>/questoes/<n>?atualizarCronometro=false` → `questao.{alternativaSelecionada, numeroAlternativaCorreta, correcaoQuestao, nomeMateria, nomeAssunto, tipoQuestao, numeroQuestoesResolvidas, alternativas[] (strings HTML)}` |
+| Contar questões de um filtro | `POST /api/questoes/contagem/filtros` (form: `universo=&formato=OBJETIVA&gerarEmSerie=false&caderno=&filtros[i].tipo=MATERIA\|ASSUNTO\|CARGO\|FILTRO_QUESTAO&filtros[i].id=…`) → `{"int": n}` |
+| **Quantas o usuário já resolveu** num assunto | contagem(`ASSUNTO`) − contagem(`ASSUNTO` + `FILTRO_QUESTAO=REMOVER_AS_QUE_RESOLVI`). Conta cada questão uma vez (repetições não somam). |
+| Árvore de assuntos | `GET /api/materias/<id>/assuntos?formato=OBJETIVA&universo=` (com `contagem` geral por nó) |
+| Adicionar questão a caderno | `POST /api/cadernos/<id>/questoes/adicionar-questao-a-caderno` (form `idQuestao=`) |
+
+Cuidados aprendidos:
+- **Limite de taxa**: ~100 chamadas rápidas → HTTP 429 por mais de 5 min. Espere ≥2,5 s entre chamadas
+  e trate 429 com pausa de 30 s. Laços longos: rode em segundo plano na página e consulte o progresso.
+- **Ler uma questão move a posição atual do caderno no servidor.** Só leia com o usuário em pausa e, ao
+  final, leia de novo a questão onde ele parou (a primeira em branco) para devolver a posição.
+- Passar do fim do caderno volta para a questão 1: pare pelo total conhecido, não por erro.
+- O campo de cronômetro da API costuma vir 0; o tempo real está no cronômetro da página (e ele pode ficar
+  pausado). Sem cronômetro confiável, estime pelo ritmo (~2,3–2,5 min/questão) e **diga que é estimativa**.
+- Nunca digite na página de questões sem confirmar o foco: teclas soltas são atalhos (marcam alternativa).
+- Não reproduza enunciados/alternativas para o usuário além do necessário para explicar o próprio erro.
+
+## Mentoria Tutory
+
+Chamadas pelo objeto da própria página (`XHRreq.request('POST', url, obj, …)`, com `jsAluno.id`):
+
+| Para quê | `POST` | Corpo |
+|---|---|---|
+| Lançar questões (por assunto e data) | `/intent/cadastrar-lancamentos-questoes-manual` | `assunto_id, data (DD/MM/AAAA), questoes, acertos` |
+| Lançar tempo numa meta | `/intent/cadastrar-tempo-pomodoro` | `pomodoros = JSON {assunto_id: {modalidade_id: segundos}}` |
+| Concluir meta | `/intent/cadastrar-cumprimento-meta` | `meta_id` (= `value` do checkbox da meta), `realizado=1` |
+| Sinalizar assuntos já estudados | `/intent/cadastrar-assuntos-estudados` | `ids[]` (ids da página Marcar Assuntos) → devolve a nova data final |
+
+- Na página de metas, cada meta tem `input[type=checkbox]` com `data-assun-id`, `data-modal-id`
+  (17 caderno de exercícios, 34 estudo, 36 revisão, 37 exercício) e `value` = id da meta.
+- A lista de lançamentos (`/painel/questoes/lancamento`) tem a data em `a.btn-remove[data-data]`;
+  use para conferir o total do dia depois de lançar. A lixeira apaga todas as linhas idênticas.
+- **"Progresso do Plano" (`/painel/desempenho`) não conta questões nem tempo**: mostra a % de metas
+  concluídas por assunto, por modalidade, no plano atual. Replanejar zera essa contagem. Para que assuntos
+  estudados antes (ou fora das metas) apareçam, use "Sinalizar Assuntos já Estudados" — com a lista
+  confirmada pelo usuário, de preferência embasada no "já resolvidas" do TEC (critério usado: ≥ 6 questões).
+- O número "horas de estudo" no topo das metas não é o tempo de um bloco; some os lançamentos.
+- Acertos e evolução por assunto ficam em Análise de Questões (`/painel/dashboards/?id=4`).
+
+## Avaliar uma sessão (ciclo que funcionou)
+
+1. Na pausa: ler o caderno no TEC (só as questões novas desde a última leitura), agrupar por assunto.
+2. Ler os enunciados **só das erradas** para achar o padrão (artigo de lei, conceito) e anotar na nota do dia.
+3. Lançar no Tutory por assunto da meta + tempo; conferir o total do dia na lista de lançamentos.
+4. Separar "refazer erros" de "questões novas" ao dar a taxa do dia (a primeira puxa a média para baixo).
+5. Se o mesmo erro volta em blocos seguidos, recomendar leitura da lei seca em vez de mais questões.
+6. No fim: concluir as metas trabalhadas, gerar flashcards dos erros e um relatório HTML do dia.

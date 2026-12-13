@@ -73,6 +73,15 @@ uma regra do Mail pronta em `extras/mail/` do repositório.
 - `lancar_metas_mentoria` (metas do dia): `preparar_lancamentos_mentoria` → **mostre a tabela e peça confirmação
   explícita** → preencha → `registrar_lancamentos_mentoria`. Nunca preencha sem confirmação.
 
+## No navegador (TEC e Tutory)
+
+Para avaliar um caderno na pausa, lançar questões/tempo/metas no Tutory, contar quantas questões o usuário já
+resolveu por assunto ou explicar a tela "Progresso do Plano", leia `references/navegador.md` antes de começar
+(limite de taxa do TEC, posição do caderno, endpoints e armadilhas já conhecidas).
+
+- Tempo estimado (sem cronômetro) é sempre declarado como estimativa; confira totais somando os lançamentos.
+- Ao dar a taxa do dia, separe "refazer erros" de "questões novas".
+
 ## Limites
 
 - Só os dados do próprio usuário. Não colete acervo de questões nem dados de terceiros.
