@@ -16,6 +16,9 @@ e, nos POST, o cabeçalho `X-XSRF-TOKEN` (valor do cookie `XSRF-TOKEN`).
 | **Quantas o usuário já resolveu** num assunto | contagem(`ASSUNTO`) − contagem(`ASSUNTO` + `FILTRO_QUESTAO=REMOVER_AS_QUE_RESOLVI`). Conta cada questão uma vez (repetições não somam). |
 | Árvore de assuntos | `GET /api/materias/<id>/assuntos?formato=OBJETIVA&universo=` (com `contagem` geral por nó) |
 | Adicionar questão a caderno | `POST /api/cadernos/<id>/questoes/adicionar-questao-a-caderno` (form `idQuestao=`) |
+| Criar caderno direto por filtros | `POST /api/cadernos/gerar-caderno` (form: `caderno=&universo=&formato=OBJETIVA&formaEscolherQuestoes=ALEATORIA&nomeCaderno=…&pastaDestino=<id da pasta>&abrirEmModoCurso=false&gerarEmSerie=false&totalQuestoes=N` + `filtros[i].tipo/id` como na contagem) → `{id, mensagem}` |
+| IDs das questões de um filtro | `POST /api/questoes/filtros` (form `formato=OBJETIVA&universo=&pagina=` + `filtros[i]…`) → `{questoes:[ids]}` |
+| Árvore de cargos | `GET /api/cargos?formato=OBJETIVA&hierarquico=true&nome=<trecho>` |
 
 Cuidados aprendidos:
 - **Limite de taxa**: ~100 chamadas rápidas → HTTP 429 por mais de 5 min. Espere ≥2,5 s entre chamadas
@@ -58,3 +61,11 @@ Chamadas pelo objeto da própria página (`XHRreq.request('POST', url, obj, …)
 4. Separar "refazer erros" de "questões novas" ao dar a taxa do dia (a primeira puxa a média para baixo).
 5. Se o mesmo erro volta em blocos seguidos, recomendar leitura da lei seca em vez de mais questões.
 6. No fim: concluir as metas trabalhadas, gerar flashcards dos erros e um relatório HTML do dia.
+
+## Montar o caderno do dia
+1. Ler as metas do dia no Tutory e mapear cada assunto para o id do TEC (`/api/materias/<id>/assuntos`).
+2. Criar o caderno com o primeiro bloco via `gerar-caderno` (cargos + assunto + `REMOVER_AS_QUE_RESOLVI`, `REMOVER_ANULADAS`, `REMOVER_DESATUALIZADAS`).
+3. Para os outros blocos: pegar os ids com `/api/questoes/filtros`, sortear a quantidade e adicionar uma a uma (≥2,5 s entre chamadas). As questões entram na ordem em que foram adicionadas.
+4. Muitos filtros de cargo numa só chamada (≈60+) fazem a API responder vazio: dividir em lotes de 20.
+5. Se o assunto não tem questões não resolvidas nos cargos-alvo, completar com cargos de nível parecido (sem os que o aluno excluiu) e descontar as que já vieram do pool principal.
+6. Conferir o total na página do caderno (`/questoes/cadernos/<id>`): ids repetidos não entram duas vezes.
