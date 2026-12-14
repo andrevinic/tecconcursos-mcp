@@ -69,3 +69,7 @@ Chamadas pelo objeto da própria página (`XHRreq.request('POST', url, obj, …)
 4. Muitos filtros de cargo numa só chamada (≈60+) fazem a API responder vazio: dividir em lotes de 20.
 5. Se o assunto não tem questões não resolvidas nos cargos-alvo, completar com cargos de nível parecido (sem os que o aluno excluiu) e descontar as que já vieram do pool principal.
 6. Conferir o total na página do caderno (`/questoes/cadernos/<id>`): ids repetidos não entram duas vezes.
+
+## Caderno de erros (recurso nativo do TEC)
+
+Na página do caderno, aba **Estatísticas**: cada linha (Resolvidas, Acertos, Erros, Em branco, Favoritas, Anotadas) tem um ícone "Criar um novo caderno apenas com as questões que errou/…". Ele abre "Gerar Caderno" com o nome padrão "Erradas: <caderno>" e a pasta do original; Salvar cria o caderno já com as questões exatas. Prefira isso a montar por ids com `adicionar-questao-a-caderno`.
