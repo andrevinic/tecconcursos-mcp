@@ -68,7 +68,10 @@ Chamadas pelo objeto da própria página (`XHRreq.request('POST', url, obj, …)
 3. Para os outros blocos: pegar os ids com `/api/questoes/filtros`, sortear a quantidade e adicionar uma a uma (≥2,5 s entre chamadas). As questões entram na ordem em que foram adicionadas.
 4. Muitos filtros de cargo numa só chamada (≈60+) fazem a API responder vazio: dividir em lotes de 20.
 5. Se o assunto não tem questões não resolvidas nos cargos-alvo, completar com cargos de nível parecido (sem os que o aluno excluiu) e descontar as que já vieram do pool principal.
-6. Conferir o total na página do caderno (`/questoes/cadernos/<id>`): ids repetidos não entram duas vezes.
+6. **Filtrar por ano**: `filtros[i].tipo=ANO&filtros[i].id=<ano>` (vários ANO = OU). Use 2015+ por padrão: nos cargos de perito ~metade do acervo é ≤2014 (lei antiga, p.ex. Prova antes do Pacote Anticrime). Se o pool 2015+ ficar vazio, amplie para cargos de nível parecido (Escrivão/Investigador/Agente de PC), não para anos antigos.
+7. Dimensione pelo tempo que o aluno tem: ~20 questões por hora (≈3 min cada).
+8. `gerar-caderno` não aceita filtro `QUESTAO`; crie com um filtro de assunto e `totalQuestoes=1` e adicione o resto. O `/api/enums/filtros-questao` não existe (devolve HTML).
+9. Conferir o total na página do caderno (`/questoes/cadernos/<id>`): ids repetidos não entram duas vezes.
 
 ## Caderno de erros (recurso nativo do TEC)
 
